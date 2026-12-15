@@ -45,6 +45,11 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     out = gr.Markdown()
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
+from fastapi.responses import RedirectResponse
+
+@fastapi_app.get("/")
+def root():
+    return RedirectResponse(url="/gradio")
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
