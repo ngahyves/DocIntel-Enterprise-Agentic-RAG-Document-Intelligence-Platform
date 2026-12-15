@@ -1,9 +1,8 @@
 import os
-import spaces          # pre-installed on ZeroGPU Spaces
+import spaces
 import gradio as gr
 import uvicorn
 
-# Force Gradio to reuse the same port as uvicorn (avoid HF's default 7861)
 os.environ["GRADIO_SERVER_PORT"] = "7860"
 os.environ["GRADIO_SERVER_NAME"] = "0.0.0.0"
 
@@ -14,17 +13,10 @@ from src.rag.guardrails import check_and_sanitize_input
 HF_PORT = 7860
 
 
-# ── Dummy @spaces.GPU function ─────────────────────────────────────
-# Required by ZeroGPU Spaces: at least one @spaces.GPU decorated
-# function must exist at module level, otherwise startup fails with
-# "No @spaces.GPU function detected during startup".
-# This project runs on CPU — the function is never actually called.
 @spaces.GPU
-def _zero_gpu_startup_check():
-    return None
-
-
 def ask_docintel(query: str, corpus: str, top_k: int) -> str:
+    """Gradio event handler — decorated with @spaces.GPU so ZeroGPU
+    detects a GPU-bound function at startup."""
     if state.research_agent is None:
         return "System is initializing models (~25s on cold start), please retry in a moment."
     check = check_and_sanitize_input(query)
