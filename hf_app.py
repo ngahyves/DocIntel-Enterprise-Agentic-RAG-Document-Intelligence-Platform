@@ -35,16 +35,13 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
 if __name__ == "__main__":
-    # 1. Start Gradio WITHOUT Node.js SSR (ssr=False) so no Node server crashes the container
     app, _, _ = demo.launch(
         server_name="0.0.0.0",
         server_port=7860,
-        ssr=False,
         prevent_thread_lock=True,
     )
     app.mount("/api", fastapi_app)
 
-    # 2. Load ML singletons in a background thread so HF healthcheck stays 100% responsive
     threading.Thread(target=state.init, daemon=True).start()
 
     while True:
