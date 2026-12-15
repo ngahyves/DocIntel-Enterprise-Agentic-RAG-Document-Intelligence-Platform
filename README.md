@@ -4,13 +4,14 @@ emoji: 🌍
 colorFrom: red
 colorTo: green
 sdk: gradio
-sdk_version: 6.33.0
+sdk_version: 5.9.1
 python_version: '3.11'
 app_file: hf_app.py
 pinned: false
 license: mit
 short_description: document intelligence platform
 ---
+
 
 
 # DocIntel — Enterprise Agentic RAG & Document Intelligence Platform
