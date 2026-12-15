@@ -1,0 +1,72 @@
+services:
+  # ── API + agents + MCP server ────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: doc_intel:latest
+    container_name: doc_intel_app
+    env_file:
+      - .env
+    environment:
+      # Neon is external — DATABASE_URL comes from .env
+      # Override logs path to a writable volume
+      LOG_DIR: /app/logs
+    ports:
+      - "7860:7860"
+    volumes:
+      # Uploads directory (whitelisted for MCP ingest_document + POST /documents)
+      - ./data/uploads:/app/data/uploads
+      # Logs persisted outside the container
+      - ./logs:/app/logs
+    networks:
+      - doc_intel_net
+    restart: unless-stopped
+    # No postgres service — Neon is managed externally
+
+  # ── Prometheus — scrapes /metrics from the app ───────────────
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: doc_intel_prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+    ports:
+      - "9090:9090"
+    networks:
+      - doc_intel_net
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  # ── Grafana — dashboards for Prometheus ──────────────────────
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: doc_intel_grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-changeme}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    networks:
+      - doc_intel_net
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  doc_intel_net:
+    driver: bridge

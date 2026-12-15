@@ -1,0 +1,14 @@
+# Secrets
+.env
+test.py
+file_test.py
+idp/
+project_plan.md
+file.md
+file_test.py
+data/processed/
+data/raw/
+data/
+
+
+

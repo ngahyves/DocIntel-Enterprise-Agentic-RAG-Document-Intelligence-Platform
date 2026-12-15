@@ -1,0 +1,95 @@
+project:
+  name: "doc_intel"
+  seed: 42
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  sqlite_db: "data/processed/documents_final.db"
+  eval_report: "reports/parsing_eval.json"
+
+  sources:
+    ocb_dir: "data/raw/ocb_files/reference_files"
+    system_data_dir: "data/raw/system_data"
+    cord_parquet: "data/raw/cord.parquet"
+    enron_csv: "data/raw/enron_200.csv"
+    funsd_images: "data/raw/funsd/images"
+    funsd_annotations: "data/raw/funsd/annotations"
+    doclaynet_pdfs: "data/raw/doclaynet/pdfs"
+    doclaynet_metadata: "data/raw/doclaynet/metadata"
+parsing:
+  # If a PDF extracts fewer than 30 characters using PyMuPDF, the Router switches to OCR
+  min_pdf_text_chars: 30
+  # Limit the number of rows read per Excel tab to avoid huge files
+  max_excel_rows_per_sheet: 200
+  # Quality filter: Ignores nearly empty documents after parsing
+  min_extracted_chars: 15
+  ocr:
+    engine: "rapidocr"
+    use_det: true
+    use_cls: true
+    use_rec: true
+
+categories:
+  labels:
+    - "form"
+    - "receipt"
+    - "email"
+    - "spreadsheet"
+    - "structured_config"
+    - "financial_report"
+    - "manual"
+    - "scientific_article"
+    - "law_regulation"
+    - "transactional"
+    - "structured_data"
+    - "long_document"
+    - "financial"
+    - "administrative"
+    - "operational"
+    - "system_data"
+    - "knowledge_reference"
+
+  doclaynet_map:
+    financial_reports: "financial_report"
+    manuals: "manual"
+    scientific_articles: "scientific_article"
+    laws_and_regulations: "law_regulation"
+
+splitting:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+#classifier model
+models:
+  classifier_onnx_dir: "models/classifier/distilbert_onnx" 
+
+rag:
+  embedding_model: "BAAI/bge-small-en-v1.5" # 384-dim dense embedding model (max 512 tokens)
+  embedding_dim: 384 # Vector dimension stored in pgvector
+  narrative_max_chars: 1200 # ~300 tokens, safely below the 512-token limit
+  narrative_overlap: 150  # Character overlap between consecutive narrative chunks
+  rows_per_subtable: 8   # Number of data rows grouped per sub-table chunk
+  short_table_max_rows: 15    # Tables <= 15 rows emit individual per-row chunks
+  max_content_tokens: 500  # Hard token cap leaving a 12-token buffer under 512
+  batch_size: 32  # Batch size for embedding computation
+  reranker_model: "BAAI/bge-reranker-base" # High-accuracy Cross-Encoder (~1.1GB) for Stage-2 reranking
+  rrf_k: 60   # Standard Reciprocal Rank Fusion constant
+  candidate_k: 30  # Candidate pool size before RRF / Reranking
+
+generation:
+  provider: "groq" # Primary generator provider
+  generator_model: "openai/gpt-oss-20b"   # Groq fast open-weights generator
+  groq_base_url: "https://groq.com" # Groq OpenAI-compatible endpoint
+  judge_provider: "gemini"  # Independent judge to avoid self-bias
+  judge_model: "gemini-3.5-flash-lite" # Gemini lightweight judge model
+  gemini_base_url: "https://googleapis.com"
+  temperature: 0.0 # Deterministic grounded answers
+  max_tokens: 512    # Max tokens generated per answer
+  min_rerank_score: 0.35  # Pre-LLM abstention gate (Pos=0.71 vs Neg=0.20)
+
+
+
+
+

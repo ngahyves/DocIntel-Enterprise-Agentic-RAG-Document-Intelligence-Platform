@@ -1,0 +1,22 @@
+[
+  {
+    "dataset": "FUNSD (Formulaires)",
+    "n_docs": 149,
+    "recall": 0.465,
+    "precision": 0.6611,
+    "f1": 0.5418,
+    "cer": 0.4722,
+    "wer": 0.7343,
+    "length_ratio": 0.93
+  },
+  {
+    "dataset": "CORD (Re\u00e7us)",
+    "n_docs": 194,
+    "recall": 0.683,
+    "precision": 0.7788,
+    "f1": 0.7242,
+    "cer": 0.1735,
+    "wer": 0.3966,
+    "length_ratio": 0.97
+  }
+]

@@ -1,0 +1,45 @@
+# ── API ─────────────────────────────────────────────
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+pydantic>=2.12,<3
+pydantic-settings>=2.7,<3
+python-multipart>=0.0.20
+python-dotenv>=1.0
+slowapi>=0.1.9
+
+# ── Database ────────────────────────────────────────
+sqlalchemy>=2.0,<3
+psycopg[binary]>=3.2,<4
+
+# ── ML / NLP ────────────────────────────────────────
+numpy>=1.26,<2
+pandas>=2.2,<3
+sentence-transformers>=3.3,<4
+transformers>=4.47,<5
+onnxruntime>=1.20,<2
+rank-bm25>=0.2
+tokenizers>=0.21,<1
+pyarrow>=14,<18
+
+# ── Document parsing ────────────────────────────────
+pymupdf>=1.25,<2
+openpyxl>=3.1,<4
+pillow>=11,<12
+rapidocr-onnxruntime>=1.4,<2
+pyyaml>=6.0
+
+# ── LLM / Agents ────────────────────────────────────
+langchain-groq>=0.2,<1
+langchain-core>=0.3,<1
+langgraph>=0.2,<1
+langsmith>=0.2,<1
+langchain-text-splitters>=0.3,<1
+langchain-community>=0.3,<1
+
+# ── MCP ─────────────────────────────────────────────
+mcp>=2.0,<3
+gradio>=5.0.0
+
+# ── Observability ───────────────────────────────────
+prometheus-client>=0.21,<1
+httpx>=0.28,<1

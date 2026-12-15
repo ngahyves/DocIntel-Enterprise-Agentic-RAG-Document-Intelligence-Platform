@@ -1,0 +1,54 @@
+# ── Python ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# ── Virtualenvs ────────────────────────────────────
+idp/
+venv/
+.venv/
+env/
+ENV/
+
+# ── VCS ───────────────────────────────────────────
+.git/
+.gitignore
+.gitattributes
+
+# ── IDE ───────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+
+# ── Secrets ───────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Runtime data (huge, mounted at runtime if needed) ──
+data/
+logs/
+reports/
+*.db
+*.sqlite
+
+# ── Dev-only code (not needed in production image) ──
+tests/
+scripts/
+notebooks/
+
+# ── Docs & config files that don't belong in image ──
+*.md
+!README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+requirements-dev.txt
+monitoring/

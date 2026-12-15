@@ -1,0 +1,10 @@
+DATABASE_URL=postgresql://...
+DATABASE_URL_DIRECT=postgresql://...
+SQLITE_FALLBACK_PATH=data/processed/documents_final.db
+GEMINI_API_KEY=your_gemini_key
+GROQ_API_KEY=your_groq_key
+LANGSMITH_API_KEY=your_langsmith_key
+API_KEY=he_secret_api_key
+
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=<generate-a-strong-password>

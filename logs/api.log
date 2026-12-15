@@ -1,0 +1,18 @@
+2026-12-12 21:40:34 | INFO     | app.routers.rag:84 | >>> /answer query='What was the value recorded on 1983-10-31?' corpus=reference
+2026-12-12 21:40:58 | INFO     | app.routers.rag:100 | >>> /answer chunks_cited=['reference_ocb_050_WRMFNS_s01_s024'] abstained=False
+2026-12-12 22:35:23 | INFO     | app.routers.rag:89 | >>> /answer query='What was the value recorded on 1983-10-31 in the WRMFNS Federal Reserve dataset?' corpus=reference
+2026-12-12 22:35:53 | INFO     | app.routers.rag:105 | >>> /answer chunks_cited=['reference_ocb_050_WRMFNS_s01_s024'] abstained=False
+2026-12-12 22:35:53 | INFO     | app.routers.rag:89 | >>> /answer query='What is the capital of Mongolia?' corpus=reference
+2026-12-12 22:36:14 | INFO     | app.routers.rag:105 | >>> /answer chunks_cited=[] abstained=True
+2026-12-14 09:13:51 | INFO     | app.routers.rag:90 | >>> /answer query='What was the value recorded on 1983-10-31 in the WRMFNS Federal Reserve dataset?' corpus=reference
+2026-12-14 09:14:16 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=[] abstained=True
+2026-12-14 09:14:16 | INFO     | app.routers.rag:90 | >>> /answer query='What is the capital of Mongolia?' corpus=reference
+2026-12-14 09:14:33 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=[] abstained=True
+2026-12-14 09:25:48 | INFO     | app.routers.rag:90 | >>> /answer query='Which business simulation game was developed by David Mullich in 1980?' corpus=reference
+2026-12-14 09:26:13 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=['reference_ocb_000_121-small_s00_r002'] abstained=False
+2026-12-14 09:26:13 | INFO     | app.routers.rag:90 | >>> /answer query='What is the capital of Mongolia?' corpus=reference
+2026-12-14 09:26:31 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=[] abstained=True
+2026-12-14 09:32:29 | INFO     | app.routers.rag:90 | >>> /answer query='Which business simulation game was developed by David Mullich in 1980?' corpus=reference
+2026-12-14 09:32:54 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=['reference_ocb_000_121-small_s00_r002'] abstained=False
+2026-12-14 09:32:54 | INFO     | app.routers.rag:90 | >>> /answer query='What is the capital of Mongolia?' corpus=reference
+2026-12-14 09:33:11 | INFO     | app.routers.rag:109 | >>> /answer chunks_cited=[] abstained=True
