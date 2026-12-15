@@ -1,9 +1,11 @@
 import gradio as gr
 import uvicorn
+from fastapi.responses import RedirectResponse
 
 from app import state
 from app.main import app as fastapi_app
 from src.rag.guardrails import check_and_sanitize_input
+
 
 def ask_docintel(query: str, corpus: str, top_k: int) -> str:
     if state.research_agent is None:
@@ -22,6 +24,7 @@ def ask_docintel(query: str, corpus: str, top_k: int) -> str:
         f"### Citations\n{cites or '_None_'}"
     )
 
+
 with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     gr.Markdown("# 📄 DocIntel — Agentic RAG & Intelligent Document Processing")
     gr.Markdown("Full REST API & interactive Swagger documentation available at **`/docs`**.")
@@ -33,7 +36,13 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     out = gr.Markdown()
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
-app = gr.mount_gradio_app(fastapi_app, demo, path="/")
+
+@fastapi_app.get("/", include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url="/ui")
+
+
+app = gr.mount_gradio_app(fastapi_app, demo, path="/ui")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7860)
