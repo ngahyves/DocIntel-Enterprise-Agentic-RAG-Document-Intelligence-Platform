@@ -1,12 +1,14 @@
-import threading
-import time
+import os
 import gradio as gr
+import uvicorn
 
 from app import state
 from app.main import app as fastapi_app
 from src.rag.guardrails import check_and_sanitize_input
 
+
 def ask_docintel(query: str, corpus: str, top_k: int) -> str:
+    """Logique du Gradio UI."""
     if state.research_agent is None:
         return "System is initializing models (~25s on cold start), please retry in a moment."
     check = check_and_sanitize_input(query)
@@ -23,6 +25,8 @@ def ask_docintel(query: str, corpus: str, top_k: int) -> str:
         f"### Citations\n{cites or '_None_'}"
     )
 
+
+# 1. Construire l'UI Gradio
 with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     gr.Markdown("# 📄 DocIntel — Agentic RAG & Intelligent Document Processing")
     gr.Markdown("Full REST API & interactive Swagger documentation available at **`/api/docs`**.")
@@ -34,15 +38,18 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     out = gr.Markdown()
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
+
+# 2. Monter Gradio SUR FastAPI (pas l'inverse)
+#    FastAPI reste l'ASGI app principal.
+app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
+
+
 if __name__ == "__main__":
-    app, _, _ = demo.launch(
-        server_name="0.0.0.0",
-        server_port=7860,
-        prevent_thread_lock=True,
-    )
-    app.mount("/api", fastapi_app)
+    # 3. Initialisation SYNCHRONE avant de servir du trafic
+    print("Initializing models (DistilBERT, BGE, reranker)... cold start ~25s.")
+    state.init()
+    print("Models ready. Starting server...")
 
-    threading.Thread(target=state.init, daemon=True).start()
-
-    while True:
-        time.sleep(3600)
+    # 4. Uvicorn est le SEUL serveur. HF fournit PORT=7860.
+    port = int(os.environ.get("PORT", 7860))
+    uvicorn.run(app, host="0.0.0.0", port=port)
