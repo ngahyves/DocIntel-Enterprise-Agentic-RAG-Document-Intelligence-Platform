@@ -1,3 +1,18 @@
+---
+title: Doc Intel
+emoji: 🌍
+colorFrom: red
+colorTo: green
+sdk: gradio
+sdk_version: 6.33.0
+python_version: '3.11'
+app_file: hf_app.py
+pinned: false
+license: mit
+short_description: document intelligence platform
+---
+
+
 # DocIntel — Enterprise Agentic RAG & Document Intelligence Platform
 
 [![Python 3.11+](https://shields.io)](https://python.org)
