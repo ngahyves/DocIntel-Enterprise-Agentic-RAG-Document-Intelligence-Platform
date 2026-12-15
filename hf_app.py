@@ -1,6 +1,5 @@
 import gradio as gr
 import uvicorn
-from fastapi.responses import RedirectResponse
 
 from app import state
 from app.main import app as fastapi_app
@@ -27,7 +26,7 @@ def ask_docintel(query: str, corpus: str, top_k: int) -> str:
 
 with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     gr.Markdown("# 📄 DocIntel — Agentic RAG & Intelligent Document Processing")
-    gr.Markdown("Full REST API & interactive Swagger documentation available at **`/docs`**.")
+    gr.Markdown("Full REST API & interactive Swagger documentation available at **`/api/docs`**.")
     with gr.Row():
         q_in = gr.Textbox(label="Question", placeholder="Ask a question across the indexed corpus...", scale=4)
         corpus_in = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
@@ -37,12 +36,17 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
 
-@fastapi_app.get("/", include_in_schema=False)
-def root_redirect():
-    return RedirectResponse(url="/ui")
-
-
-app = gr.mount_gradio_app(fastapi_app, demo, path="/ui")
-
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    # 1. Start Gradio natively on port 7860 so HF Spaces proxy & Node.js healthcheck pass immediately
+    app, _, _ = demo.launch(
+        server_name="0.0.0.0",
+        server_port=7860,
+        prevent_thread_lock=True,
+    )
+    # 2. Initialize FastAPI singletons (DB, ONNX, Retriever, Agents) and mount FastAPI under /api
+    state.init()
+    app.mount("/api", fastapi_app)
+    # 3. Block main thread forever
+    import time
+    while True:
+        time.sleep(3600)
