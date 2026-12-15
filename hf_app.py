@@ -1,4 +1,5 @@
 import os
+import json
 import spaces
 import gradio as gr
 import uvicorn
@@ -13,37 +14,122 @@ from src.rag.guardrails import check_and_sanitize_input
 HF_PORT = 7860
 
 
+def _format_citations(cites):
+    return "\n".join(
+        f"- **[{c['index']}]** `{c['chunk_id']}` (section: {c.get('section_title')}, p.{c.get('page_start')})"
+        for c in cites
+    ) or "_None_"
+
+
 @spaces.GPU
-def ask_docintel(query: str, corpus: str, top_k: int) -> str:
-    """Gradio event handler — decorated with @spaces.GPU so ZeroGPU
-    detects a GPU-bound function at startup."""
-    if state.research_agent is None:
-        return "System is initializing models (~25s on cold start), please retry in a moment."
+def simple_qa(query, corpus, top_k):
+    if state.retriever is None:
+        return "Initializing, retry in a moment."
     check = check_and_sanitize_input(query)
     if not check.allowed:
-        return f"Blocked by security policy: {check.reason}"
+        return f"Blocked: {check.reason}"
+    from src.rag.generator import answer_question
+    result = answer_question(check.sanitized_query, state.retriever, top_k=int(top_k), corpus=corpus)
+    cites = _format_citations(result.citations)
+    return f"### Answer\n{result.answer}\n\n**Abstained:** `{result.abstained}`\n\n### Citations\n{cites}"
+
+
+@spaces.GPU
+def ask_docintel(query, corpus, top_k):
+    if state.research_agent is None:
+        return "Initializing, retry in a moment."
+    check = check_and_sanitize_input(query)
+    if not check.allowed:
+        return f"Blocked: {check.reason}"
     res = state.research_agent.run(check.sanitized_query, corpus=corpus, top_k=int(top_k))
-    cites = "\n".join(
-        f"- **[{c['index']}]** `{c['chunk_id']}` (section: {c.get('section_title')}, p.{c.get('page_start')})"
-        for c in res.get("citations", [])
-    )
+    cites = _format_citations(res.get("citations", []))
     return (
         f"### Answer\n{res['answer']}\n\n"
-        f"**Sub-queries:** `{res['sub_queries']}` | **Max Reranker Score:** `{res['max_score']}` | **Abstained:** `{res['abstained']}`\n\n"
-        f"### Citations\n{cites or '_None_'}"
+        f"**Sub-queries:** `{res['sub_queries']}` | **Max score:** `{res['max_score']}` | **Abstained:** `{res['abstained']}`\n\n"
+        f"### Citations\n{cites}"
     )
+
+
+@spaces.GPU
+def search_docs(query, corpus, top_k):
+    if state.retriever is None:
+        return "Initializing, retry in a moment."
+    chunks, _ = state.retriever.retrieve(query, top_k=int(top_k), corpus=corpus)
+    if not chunks:
+        return "No chunks retrieved."
+    lines = []
+    for i, c in enumerate(chunks, 1):
+        lines.append(f"**[{i}]** `{c.chunk_id}` — score `{c.score:.4f}` ({c.chunk_type})\n> {c.content[:300]}...")
+    return "\n\n".join(lines)
+
+
+@spaces.GPU
+def classify_text(text):
+    if state.classifier is None:
+        return "Initializing, retry in a moment."
+    pred = state.classifier.classifier.predict(text, is_normalized=False)
+    return json.dumps(pred, indent=2)
+
+
+@spaces.GPU
+def ingest_file(file):
+    if state.ingestor is None or file is None:
+        return "Please upload a file."
+    path = file if isinstance(file, str) else getattr(file, "name", str(file))
+    try:
+        saved = state.ingestor.ingest_file(path)
+        if not saved:
+            return "No document extracted."
+        doc_id = saved[0]["doc_id"]
+        preds = state.classifier.classify_documents([doc_id])
+        return json.dumps({"doc_id": doc_id, "saved": saved, "classification": preds}, indent=2, default=str)
+    except Exception as e:
+        return f"Error: {type(e).__name__}: {e}"
 
 
 with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     gr.Markdown("# 📄 DocIntel — Agentic RAG & Intelligent Document Processing")
-    gr.Markdown("Full REST API & interactive Swagger documentation available at **`/api/docs`**.")
-    with gr.Row():
-        q_in = gr.Textbox(label="Question", placeholder="Ask a question across the indexed corpus...", scale=4)
-        corpus_in = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
-        topk_in = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
-    btn = gr.Button("Run Multi-Step Research Agent", variant="primary")
-    out = gr.Markdown()
-    btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
+    gr.Markdown("Full REST API & Swagger at **`/docs`**.")
+
+    with gr.Tab("Ask (simple RAG)"):
+        with gr.Row():
+            q1 = gr.Textbox(label="Question", scale=4)
+            c1 = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
+            k1 = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
+        b1 = gr.Button("Ask", variant="primary")
+        o1 = gr.Markdown()
+        b1.click(fn=simple_qa, inputs=[q1, c1, k1], outputs=o1)
+
+    with gr.Tab("Multi-step Research (Agent A)"):
+        with gr.Row():
+            q2 = gr.Textbox(label="Complex question", scale=4)
+            c2 = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
+            k2 = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
+        b2 = gr.Button("Run agent", variant="primary")
+        o2 = gr.Markdown()
+        b2.click(fn=ask_docintel, inputs=[q2, c2, k2], outputs=o2)
+
+    with gr.Tab("Search (chunks only)"):
+        with gr.Row():
+            q3 = gr.Textbox(label="Query", scale=4)
+            c3 = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
+            k3 = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
+        b3 = gr.Button("Search")
+        o3 = gr.Markdown()
+        b3.click(fn=search_docs, inputs=[q3, c3, k3], outputs=o3)
+
+    with gr.Tab("Classify"):
+        t4 = gr.Textbox(label="Text to classify", lines=4)
+        b4 = gr.Button("Classify")
+        o4 = gr.Code(label="Result", language="json")
+        b4.click(fn=classify_text, inputs=t4, outputs=o4)
+
+    with gr.Tab("Ingest"):
+        f5 = gr.File(label="Upload document", type="filepath")
+        b5 = gr.Button("Ingest")
+        o5 = gr.Code(label="Result", language="json")
+        b5.click(fn=ingest_file, inputs=f5, outputs=o5)
+
 
 from fastapi.responses import RedirectResponse
 
@@ -51,13 +137,12 @@ from fastapi.responses import RedirectResponse
 def root():
     return RedirectResponse(url="/gradio")
 
+
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 
 if __name__ == "__main__":
     print("PORT env:", os.environ.get("PORT"))
     print("GRADIO_SERVER_PORT env:", os.environ.get("GRADIO_SERVER_PORT"))
-    print(f"Binding uvicorn on 0.0.0.0:{HF_PORT}")
-
     state.init()
     uvicorn.run(app, host="0.0.0.0", port=HF_PORT)
