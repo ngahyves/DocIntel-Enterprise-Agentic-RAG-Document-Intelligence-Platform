@@ -2,13 +2,22 @@ import os
 import gradio as gr
 import uvicorn
 
+# ── Force Gradio to reuse the same port as uvicorn ─────────────────────
+# HF Docker Spaces may set GRADIO_SERVER_PORT=7861 (reserved 7860 for
+# the proxy). Gradio reads that env var and tries to bind its own
+# server → "address already in use". Override to 7860 so Gradio stays
+# passive behind the FastAPI mount.
+os.environ["GRADIO_SERVER_PORT"] = "7860"
+os.environ["GRADIO_SERVER_NAME"] = "0.0.0.0"
+
 from app import state
 from app.main import app as fastapi_app
 from src.rag.guardrails import check_and_sanitize_input
 
+HF_PORT = 7860
+
 
 def ask_docintel(query: str, corpus: str, top_k: int) -> str:
-    """Logique du Gradio UI."""
     if state.research_agent is None:
         return "System is initializing models (~25s on cold start), please retry in a moment."
     check = check_and_sanitize_input(query)
@@ -26,7 +35,6 @@ def ask_docintel(query: str, corpus: str, top_k: int) -> str:
     )
 
 
-# 1. Construire l'UI Gradio
 with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     gr.Markdown("# 📄 DocIntel — Agentic RAG & Intelligent Document Processing")
     gr.Markdown("Full REST API & interactive Swagger documentation available at **`/api/docs`**.")
@@ -39,17 +47,15 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
 
-# 2. Monter Gradio SUR FastAPI (pas l'inverse)
-#    FastAPI reste l'ASGI app principal.
+# Mount Gradio on FastAPI (FastAPI stays as the single ASGI app)
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 
 if __name__ == "__main__":
-    # 3. Initialisation SYNCHRONE avant de servir du trafic
-    print("Initializing models (DistilBERT, BGE, reranker)... cold start ~25s.")
-    state.init()
-    print("Models ready. Starting server...")
+    # Print env for debugging — helps diagnose future port issues
+    print("PORT env:", os.environ.get("PORT"))
+    print("GRADIO_SERVER_PORT env:", os.environ.get("GRADIO_SERVER_PORT"))
+    print(f"Binding uvicorn on 0.0.0.0:{HF_PORT}")
 
-    # 4. Uvicorn est le SEUL serveur. HF fournit PORT=7860.
-    port = int(os.environ.get("PORT", 7860))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    state.init()
+    uvicorn.run(app, host="0.0.0.0", port=HF_PORT)
