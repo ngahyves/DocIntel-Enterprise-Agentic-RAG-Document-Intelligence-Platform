@@ -1,12 +1,9 @@
 import os
+import spaces          # pre-installed on ZeroGPU Spaces
 import gradio as gr
 import uvicorn
 
-# ── Force Gradio to reuse the same port as uvicorn ─────────────────────
-# HF Docker Spaces may set GRADIO_SERVER_PORT=7861 (reserved 7860 for
-# the proxy). Gradio reads that env var and tries to bind its own
-# server → "address already in use". Override to 7860 so Gradio stays
-# passive behind the FastAPI mount.
+# Force Gradio to reuse the same port as uvicorn (avoid HF's default 7861)
 os.environ["GRADIO_SERVER_PORT"] = "7860"
 os.environ["GRADIO_SERVER_NAME"] = "0.0.0.0"
 
@@ -15,6 +12,16 @@ from app.main import app as fastapi_app
 from src.rag.guardrails import check_and_sanitize_input
 
 HF_PORT = 7860
+
+
+# ── Dummy @spaces.GPU function ─────────────────────────────────────
+# Required by ZeroGPU Spaces: at least one @spaces.GPU decorated
+# function must exist at module level, otherwise startup fails with
+# "No @spaces.GPU function detected during startup".
+# This project runs on CPU — the function is never actually called.
+@spaces.GPU
+def _zero_gpu_startup_check():
+    return None
 
 
 def ask_docintel(query: str, corpus: str, top_k: int) -> str:
@@ -47,12 +54,10 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
     btn.click(fn=ask_docintel, inputs=[q_in, corpus_in, topk_in], outputs=out)
 
 
-# Mount Gradio on FastAPI (FastAPI stays as the single ASGI app)
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 
 if __name__ == "__main__":
-    # Print env for debugging — helps diagnose future port issues
     print("PORT env:", os.environ.get("PORT"))
     print("GRADIO_SERVER_PORT env:", os.environ.get("GRADIO_SERVER_PORT"))
     print(f"Binding uvicorn on 0.0.0.0:{HF_PORT}")
