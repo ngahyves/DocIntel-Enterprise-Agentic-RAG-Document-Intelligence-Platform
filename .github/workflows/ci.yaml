@@ -7,9 +7,9 @@ on:
     branches: [main]
 
 jobs:
-  lint-and-test:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -20,32 +20,17 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-            - name: Install dependencies (CPU torch)
+      - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install --extra-index-url https://download.pytorch.org/whl/cpu \
-            -r requirements.txt
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
           pip install pytest pytest-asyncio httpx
 
-      - name: Lint (ruff)
-        run: |
-          pip install ruff
-          ruff check app/ src/ mcp_server/ || true
-
-      - name: Unit tests (no DB, no models)
+      - name: Run tests
         env:
-          DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
-          GROQ_API_KEY: dummy
-          GEMINI_API_KEY: dummy
-          API_KEY: dummy
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          API_KEY: ${{ secrets.API_KEY }}
         run: |
-          pytest tests/ -v --ignore=tests/test_api.py || true
-
-      - name: Import smoke test
-        env:
-          DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
-          GROQ_API_KEY: dummy
-          GEMINI_API_KEY: dummy
-          API_KEY: dummy
-        run: |
-          python -c "from app.main import app; print('import OK')"
+          pytest tests/ -v --tb=short
