@@ -182,7 +182,7 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
             c1 = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
             k1 = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
         b1 = gr.Button("Ask", variant="primary")
-        o1 = gr.Markdown()
+        o1 = gr.Markdown("Answer simple questions. Example: Between Rutherglen and Chiltern in the Tallangatta DFL standings, which team recorded more wins?")
         b1.click(fn=simple_qa, inputs=[q1, c1, k1], outputs=o1)
 
     with gr.Tab("Multi-step Research (Agent A)"):
@@ -191,7 +191,7 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
             c2 = gr.Dropdown(["reference", "production"], value="reference", label="Corpus", scale=1)
             k2 = gr.Slider(1, 10, value=5, step=1, label="Top-K", scale=1)
         b2 = gr.Button("Run agent", variant="primary")
-        o2 = gr.Markdown()
+        o2 = gr.Markdown("Answer multi-hop questions. Example: Which business simulation game was developed by David Mullich in 1980, and how do you use CRTDUPOBJ with the Overlay Utility?")
         b2.click(fn=ask_docintel, inputs=[q2, c2, k2], outputs=o2)
 
     with gr.Tab("Search (chunks only)"):
