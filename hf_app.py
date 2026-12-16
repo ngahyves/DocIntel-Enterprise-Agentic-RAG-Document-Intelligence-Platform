@@ -1,5 +1,37 @@
 import os
 import json
+
+# ── Patch gradio_client JSON-schema bool crash (Pydantic 2.11+ / Gradio 5.x) ──
+# gr.File emits a FileData schema with `additionalProperties: true` (a bool).
+# gradio_client's get_type() does `"const" in schema` on that bool and crashes:
+#   TypeError: argument of type 'bool' is not iterable
+# Must run BEFORE `import gradio` — the schema walk happens at import/launch.
+# Refs: gradio-app/gradio#11722, #10798
+import gradio_client.utils as _gc_utils
+
+_orig_get_type = _gc_utils.get_type
+
+
+def _safe_get_type(schema):
+    if isinstance(schema, bool):
+        return "boolean"
+    return _orig_get_type(schema)
+
+
+_gc_utils.get_type = _safe_get_type
+
+_orig_json_schema_to_python_type = _gc_utils._json_schema_to_python_type
+
+
+def _safe_json_schema_to_python_type(schema, defs=None):
+    if not isinstance(schema, dict):
+        return "Any"
+    return _orig_json_schema_to_python_type(schema, defs)
+
+
+_gc_utils._json_schema_to_python_type = _safe_json_schema_to_python_type
+# ── End patch ──────────────────────────────────────────────────────────────
+
 import spaces
 import gradio as gr
 import uvicorn
@@ -132,6 +164,7 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
 
 
 from fastapi.responses import RedirectResponse
+
 
 @fastapi_app.get("/")
 def root():
