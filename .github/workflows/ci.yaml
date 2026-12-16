@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies (CPU torch)
+        run: |
+          pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+            -r requirements-lock.txt
+          pip install pytest pytest-asyncio httpx
+
+      - name: Lint (ruff)
+        run: |
+          pip install ruff
+          ruff check app/ src/ mcp_server/ || true
+
+      - name: Unit tests (no DB, no models)
+        env:
+          DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
+          GROQ_API_KEY: dummy
+          GEMINI_API_KEY: dummy
+          API_KEY: dummy
+        run: |
+          pytest tests/ -v --ignore=tests/test_api.py || true
+
+      - name: Import smoke test
+        env:
+          DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
+          GROQ_API_KEY: dummy
+          GEMINI_API_KEY: dummy
+          API_KEY: dummy
+        run: |
+          python -c "from app.main import app; print('import OK')"

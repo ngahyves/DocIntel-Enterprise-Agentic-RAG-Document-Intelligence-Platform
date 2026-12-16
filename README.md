@@ -16,13 +16,14 @@ short_description: document intelligence platform
 
 # DocIntel — Enterprise Agentic RAG & Document Intelligence Platform
 
-[![Python 3.11+](https://shields.io)](https://python.org)
-[![FastAPI](https://shields.io)](https://tiangolo.com)
-[![LangGraph](https://shields.io)](https://github.io)
-[![ONNX Runtime](https://shields.io)](https://onnxruntime.ai)
-[![MCP v2](https://shields.io)](https://modelcontextprotocol.io)
-[![DeepEval](https://shields.io)](https://deepeval.com)
-[![License: MIT](https://shields.io)](LICENSE)
+[![Python 3.11+](https://badgen.net)](https://python.org)
+[![FastAPI](https://badgen.net)](https://tiangolo.com)
+[![LangGraph](https://badgen.net)](https://github.io)
+[![ONNX Runtime](https://badgen.net)](https://onnxruntime.ai)
+[![MCP v2](https://badgen.net)](https://modelcontextprotocol.io)
+[![DeepEval](https://badgen.net)](https://deepeval.com)
+[![License: MIT](https://badgen.net)](LICENSE)
+
 
 **DocIntel** is an end-to-end **Document Intelligence & Agentic RAG** system built for enterprise document workflows. It automates multi-format document ingestion, temperature-calibrated ONNX classification with Human-in-the-Loop (HITL) routing, hybrid retrieval with cross-encoder reranking, multi-step LangGraph agents, deterministic LLM guardrails, and standardized tool exposure via **FastAPI** and **Model Context Protocol (MCP v2)**.
 
