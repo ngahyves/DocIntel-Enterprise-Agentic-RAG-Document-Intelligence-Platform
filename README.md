@@ -577,3 +577,9 @@ python -m src.agents.evaluate_agents
 * [ ] **ONNX INT8 Cross-Encoder Optimization:** Export `BAAI/bge-reranker-base` to quantized ONNX (INT8) to reduce CPU reranking latency from `~20s` to `< 2s`.
 * [ ] **Distributed Checkpointing & Native Postgres Full-Text Search:** Migrate LangGraph HITL state from in-memory `MemorySaver` to `PostgresSaver` on Neon and replace the in-memory BM25 cache with PostgreSQL `tsvector` + `GIN` indexes for multi-worker scaling.
 * [ ] **Layout-Aware Document Parsing:** Integrate lightweight layout analysis (e.g., Docling / Surya) prior to RapidOCR to preserve multi-column reading order on complex forms (`FUNSD`).
+
+
+## Author
+
+**Yves-Bernard-Simplice NGAH**
+*ML / AI Engineer — Intelligent Document Processing, RAG & Agentic Systems*
