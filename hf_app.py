@@ -1,5 +1,6 @@
 import os
 import json
+import time
 
 # ── Patch gradio_client JSON-schema bool crash (Pydantic 2.11+ / Gradio 5.x) ──
 # gr.File emits a FileData schema with `additionalProperties: true` (a bool).
@@ -55,6 +56,7 @@ def _format_citations(cites):
 
 @spaces.GPU
 def simple_qa(query, corpus, top_k):
+    t0 = time.perf_counter()
     if state.retriever is None:
         return "Initializing, retry in a moment."
     check = check_and_sanitize_input(query)
@@ -62,22 +64,30 @@ def simple_qa(query, corpus, top_k):
         return f"Blocked: {check.reason}"
     from src.rag.generator import answer_question
     result = answer_question(check.sanitized_query, state.retriever, top_k=int(top_k), corpus=corpus)
+    elapsed_ms = (time.perf_counter() - t0) * 1000
     cites = _format_citations(result.citations)
-    return f"### Answer\n{result.answer}\n\n**Abstained:** `{result.abstained}`\n\n### Citations\n{cites}"
+    return (
+        f"### Answer\n{result.answer}\n\n"
+        f"**Abstained:** `{result.abstained}` | **⏱ Latency:** `{elapsed_ms:.0f} ms`\n\n"
+        f"### Citations\n{cites}"
+    )
 
 
 @spaces.GPU
 def ask_docintel(query, corpus, top_k):
+    t0 = time.perf_counter()
     if state.research_agent is None:
         return "Initializing, retry in a moment."
     check = check_and_sanitize_input(query)
     if not check.allowed:
         return f"Blocked: {check.reason}"
     res = state.research_agent.run(check.sanitized_query, corpus=corpus, top_k=int(top_k))
+    elapsed_ms = (time.perf_counter() - t0) * 1000
     cites = _format_citations(res.get("citations", []))
     return (
         f"### Answer\n{res['answer']}\n\n"
-        f"**Sub-queries:** `{res['sub_queries']}` | **Max score:** `{res['max_score']}` | **Abstained:** `{res['abstained']}`\n\n"
+        f"**Sub-queries:** `{res['sub_queries']}`\n\n"
+        f"**Max score:** `{res['max_score']}` | **Abstained:** `{res['abstained']}` | **⏱ Latency:** `{elapsed_ms:.0f} ms`\n\n"
         f"### Citations\n{cites}"
     )
 
