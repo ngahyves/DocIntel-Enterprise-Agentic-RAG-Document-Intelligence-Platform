@@ -2,11 +2,27 @@ import os
 import json
 import time
 
-# ── Patch gradio_client JSON-schema bool crash (Pydantic 2.11+ / Gradio 5.x) ──
-# gr.File emits a FileData schema with `additionalProperties: true` (a bool).
-# gradio_client's get_type() does `"const" in schema` on that bool and crashes:
-#   TypeError: argument of type 'bool' is not iterable
-# Must run BEFORE `import gradio` — the schema walk happens at import/launch.
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 1 — Authenticate with HF_TOKEN BEFORE importing `spaces`
+# ══════════════════════════════════════════════════════════════════════
+# ZeroGPU reads the authenticated identity at decorator-init time.
+# If login() is called AFTER `import spaces`, the app stays anonymous
+# and falls back to the shared anonymous pool (~2 min per IP).
+# Add HF_TOKEN as a Secret in the Space Settings:
+#   Settings → Variables and secrets → Secrets → HF_TOKEN
+_hf_token = os.getenv("HF_TOKEN", "").strip()
+if _hf_token:
+    from huggingface_hub import login as _hf_login
+    _hf_login(token=_hf_token, add_to_git_credential=False)
+    print("✓ HF login OK (ZeroGPU will bill the owner's quota)")
+else:
+    print("⚠ HF_TOKEN not set — ZeroGPU will treat this Space as anonymous")
+
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 2 — Patch gradio_client JSON-schema bool crash (Gradio 5.x)
+# ══════════════════════════════════════════════════════════════════════
+# gr.File emits a FileData schema with `additionalProperties: true` (bool).
+# gradio_client's get_type() does `"const" in schema` on that bool → crash.
 # Refs: gradio-app/gradio#11722, #10798
 import gradio_client.utils as _gc_utils
 
@@ -31,8 +47,10 @@ def _safe_json_schema_to_python_type(schema, defs=None):
 
 
 _gc_utils._json_schema_to_python_type = _safe_json_schema_to_python_type
-# ── End patch ──────────────────────────────────────────────────────────────
 
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 3 — Imports (spaces MUST come after login())
+# ══════════════════════════════════════════════════════════════════════
 import spaces
 import gradio as gr
 import uvicorn
@@ -54,7 +72,7 @@ def _format_citations(cites):
     ) or "_None_"
 
 
-@spaces.GPU
+@spaces.GPU(duration=15)
 def simple_qa(query, corpus, top_k):
     t0 = time.perf_counter()
     if state.retriever is None:
@@ -73,7 +91,7 @@ def simple_qa(query, corpus, top_k):
     )
 
 
-@spaces.GPU
+@spaces.GPU(duration=45)
 def ask_docintel(query, corpus, top_k):
     t0 = time.perf_counter()
     if state.research_agent is None:
@@ -92,7 +110,7 @@ def ask_docintel(query, corpus, top_k):
     )
 
 
-@spaces.GPU
+@spaces.GPU(duration=15)
 def search_docs(query, corpus, top_k):
     if state.retriever is None:
         return "Initializing, retry in a moment."
@@ -105,7 +123,7 @@ def search_docs(query, corpus, top_k):
     return "\n\n".join(lines)
 
 
-@spaces.GPU
+@spaces.GPU(duration=5)
 def classify_text(text):
     if state.classifier is None:
         return "Initializing, retry in a moment."
@@ -113,7 +131,7 @@ def classify_text(text):
     return json.dumps(pred, indent=2)
 
 
-@spaces.GPU
+@spaces.GPU(duration=30)
 def ingest_file(file):
     if state.ingestor is None or file is None:
         return "Please upload a file."
@@ -187,5 +205,6 @@ app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 if __name__ == "__main__":
     print("PORT env:", os.environ.get("PORT"))
     print("GRADIO_SERVER_PORT env:", os.environ.get("GRADIO_SERVER_PORT"))
+    print("HF_TOKEN present:", bool(os.getenv("HF_TOKEN")))
     state.init()
     uvicorn.run(app, host="0.0.0.0", port=HF_PORT)
