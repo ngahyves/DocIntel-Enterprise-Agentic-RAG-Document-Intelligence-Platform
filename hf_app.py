@@ -2,24 +2,43 @@ import os
 import json
 import time
 
-# 1. HF login (before spaces) 
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 1 — Authenticate with HF_TOKEN BEFORE importing `spaces`
+# ══════════════════════════════════════════════════════════════════════
 _hf_token = os.getenv("HF_TOKEN", "").strip()
 if _hf_token:
     from huggingface_hub import login as _hf_login
     _hf_login(token=_hf_token, add_to_git_credential=False)
+    print("✓ HF login OK")
+else:
+    print("⚠ HF_TOKEN not set — ZeroGPU will treat this Space as anonymous")
 
-# 2. Patch gradio_client (inchangé)
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 2 — Patch gradio_client JSON-schema bool crash (Gradio 5.x)
+# ══════════════════════════════════════════════════════════════════════
 import gradio_client.utils as _gc_utils
+
 _orig_get_type = _gc_utils.get_type
+
+
 def _safe_get_type(schema):
     return "boolean" if isinstance(schema, bool) else _orig_get_type(schema)
+
+
 _gc_utils.get_type = _safe_get_type
+
 _orig_j = _gc_utils._json_schema_to_python_type
+
+
 def _safe_j(schema, defs=None):
     return "Any" if not isinstance(schema, dict) else _orig_j(schema, defs)
+
+
 _gc_utils._json_schema_to_python_type = _safe_j
 
-# 3. Imports
+# ══════════════════════════════════════════════════════════════════════
+#  STEP 3 — Imports
+# ══════════════════════════════════════════════════════════════════════
 import spaces
 import gradio as gr
 import uvicorn
@@ -30,22 +49,17 @@ os.environ["GRADIO_SERVER_NAME"] = "0.0.0.0"
 from app import state
 from app.main import app as fastapi_app
 from src.rag.guardrails import check_and_sanitize_input
+from src.preprocessing.text_normalizer import TextNormalizer
 
 HF_PORT = 7860
+_NORMALIZER = TextNormalizer()
 
 
-# ═══════════════════════════════════════════════════════════════════
-#  NO-OP @spaces.GPU — satisfait le check de démarrage ZeroGPU
-#  MAIS AUCUNE FONCTION RÉELLE N'EST DÉCORÉE → ZÉRO QUOTA CONSOMMÉ
-# ═══════════════════════════════════════════════════════════════════
+# ── NO-OP @spaces.GPU — satisfies ZeroGPU startup check, NEVER called ──
 @spaces.GPU(duration=1)
 def _zerogpu_startup_noop():
-    """Decorated only to satisfy ZeroGPU's startup check.
-    Never called. Real work runs on CPU below, without @spaces.GPU."""
     return None
 
-
-# ─── Toutes les fonctions réelles : CPU pur, PAS de @spaces.GPU ───
 
 def _format_citations(cites):
     return "\n".join(
@@ -102,10 +116,44 @@ def search_docs(query, corpus, top_k):
     return "\n\n".join(lines)
 
 
+# ── NEW: mirrors POST /classify (parse → normalize → predict) ──────────
+def classify_document(file):
+    """Parse + normalize + classify a document — mirrors POST /classify."""
+    if state.parser_router is None or state.classifier is None:
+        return "Initializing, retry in a moment."
+    if file is None:
+        return "Please upload a file."
+    path = file if isinstance(file, str) else getattr(file, "name", str(file))
+    try:
+        docs = state.parser_router.route_file(path)
+        if not docs:
+            return "No document parsed."
+        parsed = docs[0]
+        clean_text = _NORMALIZER.normalize(parsed.text)
+        if not clean_text:
+            return "Empty text after normalization."
+        pred = state.classifier.classifier.predict(clean_text, is_normalized=True)
+        return json.dumps({
+            "doc_id": parsed.doc_id,
+            "parse_method": parsed.parse_method,
+            "n_chars": len(clean_text),
+            "category": pred["category"],
+            "confidence": pred["confidence"],
+            "auto_route": pred["auto_route"],
+            "probabilities": pred.get("probabilities", {}),
+        }, indent=2)
+    except Exception as e:
+        return f"Error: {type(e).__name__}: {e}"
+
+
+# ── Quick-test: raw text classification (no parser) ────────────────────
 def classify_text(text):
+    """Classify raw text directly (no parser, no normalization)."""
     if state.classifier is None:
         return "Initializing, retry in a moment."
-    pred = state.classifier.classifier.predict(text, is_normalized=False)
+    if not text or not text.strip():
+        return "Please enter text."
+    pred = state.classifier.classifier.predict(text.strip(), is_normalized=False)
     return json.dumps(pred, indent=2)
 
 
@@ -155,17 +203,26 @@ with gr.Blocks(title="DocIntel — Agentic RAG & IDP") as demo:
         o3 = gr.Markdown()
         b3.click(fn=search_docs, inputs=[q3, c3, k3], outputs=o3)
 
-    with gr.Tab("Classify"):
-        t4 = gr.Textbox(label="Text to classify", lines=4)
-        b4 = gr.Button("Classify")
+    with gr.Tab("Classify document"):
+        gr.Markdown("Upload a file → parse → normalize → classify (mirrors `POST /classify`).")
+        f4 = gr.File(label="Upload document", type="filepath")
+        b4 = gr.Button("Parse + classify", variant="primary")
         o4 = gr.Code(label="Result", language="json")
-        b4.click(fn=classify_text, inputs=t4, outputs=o4)
+        b4.click(fn=classify_document, inputs=f4, outputs=o4)
+
+    with gr.Tab("Classify text"):
+        gr.Markdown("Paste raw text → classify directly (no parser, no normalization). Quick-test mode.")
+        t5 = gr.Textbox(label="Text to classify", lines=4)
+        b5 = gr.Button("Classify")
+        o5 = gr.Code(label="Result", language="json")
+        b5.click(fn=classify_text, inputs=t5, outputs=o5)
 
     with gr.Tab("Ingest"):
-        f5 = gr.File(label="Upload document", type="filepath")
-        b5 = gr.Button("Ingest")
-        o5 = gr.Code(label="Result", language="json")
-        b5.click(fn=ingest_file, inputs=f5, outputs=o5)
+        gr.Markdown("Upload a file → parse → normalize → classify → chunk → embed → index (mirrors `POST /documents`).")
+        f6 = gr.File(label="Upload document", type="filepath")
+        b6 = gr.Button("Ingest")
+        o6 = gr.Code(label="Result", language="json")
+        b6.click(fn=ingest_file, inputs=f6, outputs=o6)
 
 
 from fastapi.responses import RedirectResponse
