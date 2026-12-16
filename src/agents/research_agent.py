@@ -148,7 +148,9 @@ class MultiStepResearchAgent:
                 if existing is None or chunk.score > existing.score:
                     best_by_id[chunk.chunk_id] = chunk
 
-        merged = sorted(best_by_id.values(), key=lambda c: c.score, reverse=True)[:top_k]
+        # Save the top-k by subqueries
+        effective_k = min(top_k * max(len(sub_queries), 1), 15)
+        merged = sorted(best_by_id.values(), key=lambda c: c.score, reverse=True)[:effective_k]
         max_score = merged[0].score if merged else 0.0
         total_ms = (time.perf_counter() - t0) * 1000
 
