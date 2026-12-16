@@ -16,6 +16,7 @@ short_description: document intelligence platform
 
 # DocIntel — Enterprise Agentic RAG & Document Intelligence Platform
 
+[![CI](https://github.com/ngahyves/DocIntel-Enterprise-Agentic-RAG-Document-Intelligence-Platform/actions/workflows/ci.yaml/badge.svg)](https://github.com/ngahyves/DocIntel-Enterprise-Agentic-RAG-Document-Intelligence-Platform/actions/workflows/ci.yaml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://tiangolo.com)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Agent-1C3C3C)](https://langchain-ai.github.io/langgraph/)
