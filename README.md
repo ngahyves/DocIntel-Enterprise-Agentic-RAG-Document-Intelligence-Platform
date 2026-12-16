@@ -16,13 +16,13 @@ short_description: document intelligence platform
 
 # DocIntel — Enterprise Agentic RAG & Document Intelligence Platform
 
-[![Python 3.11+](https://badgen.net)](https://python.org)
-[![FastAPI](https://badgen.net)](https://tiangolo.com)
-[![LangGraph](https://badgen.net)](https://github.io)
-[![ONNX Runtime](https://badgen.net)](https://onnxruntime.ai)
-[![MCP v2](https://badgen.net)](https://modelcontextprotocol.io)
-[![DeepEval](https://badgen.net)](https://deepeval.com)
-[![License: MIT](https://badgen.net)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://tiangolo.com)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Agent-1C3C3C)](https://langchain-ai.github.io/langgraph/)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-Inference-005CED)](https://onnxruntime.ai)
+[![MCP](https://img.shields.io/badge/MCP-Protocol-6E56CF)](https://modelcontextprotocol.io)
+[![DeepEval](https://img.shields.io/badge/DeepEval-Testing-FF6B6B)](https://deepeval.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 
 **DocIntel** is an end-to-end **Document Intelligence & Agentic RAG** system built for enterprise document workflows. It automates multi-format document ingestion, temperature-calibrated ONNX classification with Human-in-the-Loop (HITL) routing, hybrid retrieval with cross-encoder reranking, multi-step LangGraph agents, deterministic LLM guardrails, and standardized tool exposure via **FastAPI** and **Model Context Protocol (MCP v2)**.
