@@ -40,7 +40,7 @@ short_description: document intelligence platform
 | **3. Hybrid Retrieval & Rerank** | **91.18% Hit@5** / **89.71% Recall@5** | `Dense (pgvector HNSW) + BM25` RRF fused with `bge-reranker-base` (**+29.4% Recall@5** over Dense alone; **100%** on Excel/JSON). |
 | **4. Grounded RAG & Guardrails** | **90.0% Faithfulness** / **100% Abstention** | `gpt-oss-20b` hardened by **6 deterministic guardrails** (injection block, PII redaction, **100% numeric/date fact-check**), evaluated via DeepEval (`Gemini` judge). |
 | **5. Multi-Hop Research Agent** | **95.0% Multi-Hop Faithfulness** | LangGraph query-decomposer achieving **100% decomposition accuracy** (`1–3` sub-queries) with a `0.35` score gate and `recursion_limit=10`. |
-| **6. API, Security & MCP v2** | **8 Endpoints** + **4 MCP Tools** | Production **FastAPI** (`X-API-Key` RBAC, `slowapi` rate limits, Prometheus `/metrics`) + **MCP v2** `stdio` server for Claude Desktop / Cursor. |
+| **6. API, Security & MCP v2** | **12 Endpoints** + **4 MCP Tools** | Production **FastAPI** (`X-API-Key` RBAC, `slowapi` rate limits, Prometheus `/metrics`) + **MCP v2** `stdio` server for Claude Desktop / Cursor. |
 
 
 
