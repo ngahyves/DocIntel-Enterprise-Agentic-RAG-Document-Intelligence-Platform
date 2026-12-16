@@ -22,8 +22,11 @@ short_description: document intelligence platform
 [![ONNX Runtime](https://shields.io)](https://onnxruntime.ai)
 [![MCP v2](https://shields.io)](https://modelcontextprotocol.io)
 [![DeepEval](https://shields.io)](https://deepeval.com)
+[![License: MIT](https://shields.io)](LICENSE)
 
 **DocIntel** is an end-to-end **Document Intelligence & Agentic RAG** system built for enterprise document workflows. It automates multi-format document ingestion, temperature-calibrated ONNX classification with Human-in-the-Loop (HITL) routing, hybrid retrieval with cross-encoder reranking, multi-step LangGraph agents, deterministic LLM guardrails, and standardized tool exposure via **FastAPI** and **Model Context Protocol (MCP v2)**.
+
+**What sets it apart**: It is not a RAG Q&A system. It is an IDP with agents—classification, structured extraction, business validation, HITL, and MCP for interoperability.
 
 ---
 
@@ -301,6 +304,9 @@ report in `data/eval/agent_eval_results.json`. Trajectory metrics are
 deterministic (parsed from the agent's `steps` field, zero LLM cost). Only
 Faithfulness uses an LLM judge (Gemini Flash Lite, throttled and cached).
 
+**Source corpus**: 812 benchmark documents (CORD, Enron, DocLayNet, OCB, FUNSD, Nemotron).
+Not committed to this repo due to size and licensing — see scripts/seed_corpus.py.
+
 #### Agent B — DocumentRoutingAgent
 
 Four deterministic scenarios with mocked ingestor, classifier and indexer
@@ -481,52 +487,12 @@ python -m scripts.test_mcp_client
 
 ---
 
-## Project Structure
-
-```text
-doc_intel/
-├── app/                         # FastAPI REST application
-│   ├── main.py                  # App entrypoint, lifespan singletons, middleware & error handlers
-│   ├── state.py                 # Shared singleton lifecycle (DB, ONNX classifier, retriever)
-│   ├── schemas.py               # Strict Pydantic v2 HTTP request/response contracts
-│   ├── security.py              # X-API-Key RBAC (reader/admin) & slowapi rate limiting
-│   ├── metrics.py               # Prometheus counters & latency histograms
-│   └── routers/
-│       ├── system.py            # GET /health, GET /metrics
-│       ├── documents.py         # POST /classify, POST /documents, GET/DELETE /documents/{id}
-│       └── rag.py               # POST /search, POST /answer
-├── mcp_server/                  # Model Context Protocol (MCP v2) server
-│   ├── server.py                # MCPServer stdio entrypoint & tool definitions
-│   └── tools.py                 # Sandboxed tool implementations reusing app singletons
-├── src/                         # Core ML, RAG & Agentic domain logic
-│   ├── agents/
-│   │   ├── research_agent.py    # LangGraph multi-step query decomposition & score-gated RAG
-│   │   ├── routing_agent.py     # LangGraph document routing & HITL interrupt/resume workflow
-│   │   └── evaluate_agents.py   # Trajectory, HITL & DeepEval benchmark suite for agents
-│   ├── common/                  # ConfigManager, Neon SQLAlchemy engine, structured Logger
-│   ├── inference/               # ONNX document classifier & Neon classification service
-│   ├── ingestion/               # Multi-format file ingestor
-│   ├── parsing/                 # Format-specific parsers (PDF, DOCX, XLSX, OCR)
-│   ├── preprocessing/           # Text normalization & chunking
-│   └── rag/
-│       ├── generator.py         # Grounded Groq generator with inline citation parsing
-│       ├── guardrails.py        # Input injection/PII & output leakage/citation guardrails
-│       ├── evaluate_generation.py # DeepEval + Gemini judge benchmark script (40 queries)
-│       └── retrievers/          # Dense (pgvector), Lexical (BM25), Hybrid RRF, Cross-Encoder
-├── scripts/
-│   └── test_mcp_client.py       # Pure-Python stdio MCP client verification script
-├── tests/
-│   └── test_api.py              # FastAPI integration & RBAC security test suite (pytest)
-└── config.yaml                  # Centralized model, retrieval, threshold & generation settings
-```
-
----
 
 ## Quickstart
 
 ### 1. Installation
 ```bash
-git clone https://github.com<your-username>/doc_intel.git
+git clone https://github.com/ngahyves/DocIntel-Enterprise-Agentic-RAG-Document-Intelligence-Platform.git
 cd doc_intel
 python -m venv idp
 source idp/bin/activate  # On Windows: idp\Scripts\activate
@@ -554,40 +520,58 @@ LANGSMITH_PROJECT=doc-intel-rag
 ```
 
 
-3. Run the FastAPI Server
+### 3. Run the Application
 
-bash uvicorn app.main:app --reload 
-• Interactive Swagger UI: http://127.0.0
-• Health Check: GET http://127.0.0
-• Prometheus Metrics: GET http://127.0.0
+#### Option A — Containerized Stack (`Docker Compose`: API on port `7860` + Prometheus + Grafana)
+```bash
+docker compose up --build
+```
+* **Interactive Swagger UI:** `http://localhost:7860/docs`
+* **Health Check:** `GET http://localhost:7860/health`
+* **Prometheus Metrics:** `GET http://localhost:7860/metrics`
+* **Prometheus UI:** `http://localhost:9090`
 
-4. Run the MCP v2 Server (Claude Desktop / Cursor)
+#### Option B — Local Python Development (`Uvicorn`)
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 7860 --reload
+```
+* **Interactive Swagger UI:** `http://127.0.0`
+* **Health Check:** `GET http://127.0.0`
+* **Prometheus Metrics:** `GET http://127.0.0`
+
+#### Option C — Live Cloud Demo (`Hugging Face Spaces`)
+* **Interactive Gradio Demo:** `https://rickyr7-doc-intel.hf.space/gradio/`
+* **Hosted FastAPI Swagger UI:** `https://rickyr7-doc-intel.hf.space/gradio/`
+
+
+### 4. Run the MCP v2 Server (Claude Desktop / Cursor)
 
 Add the following entry to your claude_desktop_config.json:
 json { "mcpServers": { "doc-intel": { "command": "/path/to/doc_intel/idp/Scripts/python.exe", "args": ["-m", "mcp_server.server"], "cwd": "/path/to/doc_intel" } } } 
 Or verify all 4 MCP tools locally via the Python stdio client:
 bash python -m scripts.test_mcp_client 
 
-5. Run Tests & Evaluations
+### 5. Run Tests & Evaluations
 
 ```bash
 
-API integration & security tests
+# API integration & security tests
 
 pytest tests/test_api.py -v
 
-RAG generation benchmark (DeepEval + Gemini Judge)
+# RAG generation benchmark (DeepEval + Gemini Judge)
 
 python -m src.rag.evaluate_generation
 
-LangGraph agents trajectory & HITL evaluation
+# LangGraph agents trajectory & HITL evaluation
 
 python -m src.agents.evaluate_agents
+
 ```
 
 
-Roadmap
+## Future Roadmap
 
-• Containerize API and background workers with Docker (Dockerfile + docker-compose.yml).
-• Connect Prometheus scraper and Grafana dashboard to GET /metrics for live latency/abstention monitoring.
-• Expose MultiStepResearchAgent and DocumentRoutingAgent HITL endpoints directly on FastAPI (/agent/*).
+* [ ] **ONNX INT8 Cross-Encoder Optimization:** Export `BAAI/bge-reranker-base` to quantized ONNX (INT8) to reduce CPU reranking latency from `~20s` to `< 2s`.
+* [ ] **Distributed Checkpointing & Native Postgres Full-Text Search:** Migrate LangGraph HITL state from in-memory `MemorySaver` to `PostgresSaver` on Neon and replace the in-memory BM25 cache with PostgreSQL `tsvector` + `GIN` indexes for multi-worker scaling.
+* [ ] **Layout-Aware Document Parsing:** Integrate lightweight layout analysis (e.g., Docling / Surya) prior to RapidOCR to preserve multi-column reading order on complex forms (`FUNSD`).
