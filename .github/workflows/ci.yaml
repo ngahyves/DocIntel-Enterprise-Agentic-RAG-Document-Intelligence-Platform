@@ -20,11 +20,11 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install dependencies (CPU torch)
+            - name: Install dependencies (CPU torch)
         run: |
           pip install --upgrade pip
           pip install --extra-index-url https://download.pytorch.org/whl/cpu \
-            -r requirements-lock.txt
+            -r requirements.txt
           pip install pytest pytest-asyncio httpx
 
       - name: Lint (ruff)

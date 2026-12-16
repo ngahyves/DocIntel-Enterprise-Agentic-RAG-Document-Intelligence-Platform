@@ -6,9 +6,61 @@ idp/
 project_plan.md
 file.md
 file_test.py
-data/processed/
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Virtualenvs
+idp/
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.*
+!.env.example
+.env
+test.py
+file_test.py
+project_plan.md
+file.md
+file_test.py
+
+# Runtime data
+logs/
 data/raw/
-data/
+data/processed/
+data/uploads/
+data/files_test/
+*.db
+*.sqlite
+
+# Keep: evaluation results (proof of work)
+!data/eval/
+
+# Models (large binaries)
+models/classifier/*.onnx
+models/classifier/model.onnx
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+build.log
 
 
 
