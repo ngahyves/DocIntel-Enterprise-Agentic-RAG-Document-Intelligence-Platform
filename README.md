@@ -34,14 +34,18 @@ short_description: document intelligence platform
 
 ## Key Highlights & Results
 
-| Pipeline Stage | Key Metric | Engineering Impact |
+| Stage | Headline Metric | Supporting Evidence |
 | :--- | :--- | :--- |
-| **1. Multi-Format Parsing & OCR** | **17.35% CER** (`CORD`) / **0.54 F1** (`FUNSD`) | Unified extraction across **5 formats** (PDF, DOCX/XML, XLSX, RFC-5322 emails, scans) via `PyMuPDF` & `RapidOCR`, normalized into **Neon PostgreSQL**. |
-| **2. ONNX Classification & HITL** | **88.31% F1 Macro** (`0.0558 ECE`, `15.2 ms`) | Calibrated `DistilBERT` ONNX auto-routes **87.9%** of docs at **95.1% accuracy**; escalates **12.1%** uncertain cases to LangGraph `interrupt()` HITL (**100% routing accuracy**). |
-| **3. Hybrid Retrieval & Rerank** | **91.18% Hit@5** / **89.71% Recall@5** | `Dense (pgvector HNSW) + BM25` RRF fused with `bge-reranker-base` (**+29.4% Recall@5** over Dense alone; **100%** on Excel/JSON). |
-| **4. Grounded RAG & Guardrails** | **90.0% Faithfulness** / **100% Abstention** | `gpt-oss-20b` hardened by **6 deterministic guardrails** (injection block, PII redaction, **100% numeric/date fact-check**), evaluated via DeepEval (`Gemini` judge). |
-| **5. Multi-Hop Research Agent** | **95.0% Multi-Hop Faithfulness** | LangGraph query-decomposer achieving **100% decomposition accuracy** (`1–3` sub-queries) with a `0.35` score gate and `recursion_limit=10`. |
-| **6. API, Security & MCP v2** | **12 Endpoints** + **4 MCP Tools** | Production **FastAPI** (`X-API-Key` RBAC, `slowapi` rate limits, Prometheus `/metrics`) + **MCP v2** `stdio` server for Claude Desktop / Cursor. |
+| **1. Multi-format Ingestion** | **5 formats** unified into Neon PostgreSQL | PyMuPDF (PDF native), RapidOCR (17.35% CER CORD, 0.54 F1 FUNSD), openpyxl (XLSX), RFC-5322 (emails), JSON/XML/YAML |
+| **2. Classification + HITL** | **88.31% macro-F1** (DistilBERT ONNX, 4 classes) | Calibrated (ECE 0.056, 15.2 ms/doc); ≥ 0.80 auto-route (87.9% at 95.1% acc), else `requires_review` via LangGraph `interrupt()` — **HITL routing 100% (4/4 scenarios)** |
+| **3. Hybrid Retrieval** | **91.18% Hit@5** (35 annotated queries) | Dense pgvector HNSW + BM25 RRF + `bge-reranker-base`. **Recall@5 89.71%**; +29.4 pts over dense alone |
+| **4. Grounded RAG** | **90.0% Faithfulness** (35 pos + 5 neg) | Answer relevancy 93.81%, citation accuracy 85.71%, **abstention 100%**. 6 guardrails: injection filter, PII redaction, prompt-leakage, citation grounding, abstention, DeepEval judge (Gemini) |
+| **5. Multi-Hop Agent** | **100% decomposition accuracy** (8-query benchmark) | LangGraph decomposer (1–3 sub-queries), 0.35 score gate, `recursion_limit=10`. Step-order 100%, gate-correctness 100% |
+| **6. API + MCP** | **12 endpoints** + **4 MCP tools** | FastAPI (`X-API-Key`, `slowapi` 100/min, Prometheus `/metrics`), MCP v2 `stdio` for Claude Desktop / Cursor |
+
+**Evaluation scopes** — Retrieval: 35 annotated queries. RAG generation: 35 positive + 5 negative, DeepEval FaithfulnessMetric (Gemini judge). Agents: 8 benchmark queries (3 simple, 3 multi-hop, 2 negative), deterministic trajectory metrics.
+
+**Deployed performance** (Hugging Face Spaces, CPU free tier): ~2 s simple RAG, ~6 s multi-hop 2 sub-queries. Cold start ~30–60 s.
 
 
 
@@ -336,7 +340,7 @@ Metrics are grouped by dimension.
 | **Decomposition heuristic pass rate** | **1.00** | Simple → 1 sub-query, multi-hop → 2–3 sub-queries |
 | **Echo sub-query rate** | 0.25 | Share of sub-queries identical to the original query (expected: simple + negative queries are not decomposed) |
 | **Mean retriever calls / query** | 1.25 | Sub-queries per query — efficiency proxy |
-| **Mean latency** | 41,468 ms | Dominated by the CPU cross-encoder reranker (~10–15 s per sub-query) |
+| **Mean latency** | 6429 ms | Dominated by the CPU cross-encoder reranker (~10–15 s per sub-query) |
 
 **Behaviour**
 
